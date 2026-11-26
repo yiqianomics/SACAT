@@ -310,7 +310,6 @@ make_result <- function(taxa, method, family, component, p_value,
 
     p_for_adjustment <- ifelse(available, p_value, 1)
     q_value <- stats::p.adjust(p_for_adjustment, method = "BH")
-    significant <- available & q_value <= 0.05
 
     data.frame(
         taxon = taxa,
@@ -324,7 +323,6 @@ make_result <- function(taxa, method, family, component, p_value,
         p_for_bh = unname(p_for_adjustment),
         q_value = unname(q_value),
         native_q_value = unname(native_q_value),
-        significant = unname(significant),
         estimate = unname(estimate),
         statistic = unname(statistic),
         effect_definition = effect_definition,
@@ -333,6 +331,14 @@ make_result <- function(taxa, method, family, component, p_value,
         stringsAsFactors = FALSE,
         check.names = FALSE
     )
+}
+
+discovery_calls <- function(rows, configuration) {
+    if (configuration$dataset_id == "cdi_schubert") {
+        passed <- rows$family != "ANCOM-BC2" | rows$sensitivity_passed %in% TRUE
+        return(rows$available & rows$q_value < 0.05 & passed)
+    }
+    rows$available & rows$q_value <= 0.05
 }
 
 make_failed_results <- function(taxa, family, message_text) {
@@ -391,7 +397,6 @@ execute_family <- function(family, taxa, package, runner) {
             status = status,
             available_results = sum(rows$available),
             total_results = nrow(rows),
-            discoveries = sum(rows$significant),
             elapsed_seconds = round(elapsed, 2),
             note = if (is.null(outcome$note)) "" else outcome$note,
             stringsAsFactors = FALSE
@@ -401,9 +406,13 @@ execute_family <- function(family, taxa, package, runner) {
 
 formulas_for_dataset <- function(configuration) {
     full_terms <- c(configuration$covariates, "group")
-    maaslin_terms <- c(
-        configuration$covariates, "log_library_size_z", "group"
-    )
+    zinq_terms <- c(configuration$covariates, "log_library_size_z", "group")
+    maaslin_depth <- if (configuration$dataset_id == "cdi_schubert") {
+        "library_size"
+    } else {
+        "log_library_size_z"
+    }
+    maaslin_terms <- c(configuration$covariates, maaslin_depth, "group")
     list(
         full = stats::as.formula(
             paste("~", paste(full_terms, collapse = " + "))
@@ -412,7 +421,8 @@ formulas_for_dataset <- function(configuration) {
         maaslin = stats::as.formula(
             paste("~", paste(maaslin_terms, collapse = " + "))
         ),
-        maaslin_text = paste(maaslin_terms, collapse = " + ")
+        maaslin_text = paste(maaslin_terms, collapse = " + "),
+        zinq_text = paste(zinq_terms, collapse = " + ")
     )
 }
 
@@ -515,12 +525,14 @@ run_sacat <- function(counts, metadata, configuration, formulas,
         )
     )
 
+    discovered <- discovery_calls(rows, configuration)
     plot_rows <- rows[
-        rows$method == "SACAT combined" & rows$significant,
+        rows$method == "SACAT combined" & discovered,
         ,
         drop = FALSE
     ]
-    if (!nrow(plot_rows)) {
+    n_selected <- nrow(plot_rows)
+    if (!n_selected) {
         plot_rows <- rows[
             rows$method == "SACAT combined" & rows$available,
             ,
@@ -533,11 +545,7 @@ run_sacat <- function(counts, metadata, configuration, formulas,
         plot_rows$taxon,
         method = "radix"
     ), , drop = FALSE]
-    plot_rows <- utils::head(plot_rows, if (any(plot_rows$significant)) {
-        24L
-    } else {
-        10L
-    })
+    plot_rows <- utils::head(plot_rows, if (n_selected) 24L else 10L)
     if (!nrow(plot_rows)) {
         stop("SACAT returned no formed combined result to plot.",
              call. = FALSE)
@@ -573,6 +581,7 @@ extract_maaslin_rows <- function(table, taxa, comparison) {
     p_value <- estimate <- joint_p <- native_q <- joint_q <-
         stats::setNames(rep(NA_real_, length(taxa)), taxa)
     available <- stats::setNames(rep(FALSE, length(taxa)), taxa)
+    returned <- usable_in_joint <- available
     reason <- stats::setNames(rep("taxon not returned", length(taxa)), taxa)
 
     for (taxon in taxa) {
@@ -588,7 +597,9 @@ extract_maaslin_rows <- function(table, taxa, comparison) {
         joint_p[[taxon]] <- row$pval_joint[[1L]]
         native_q[[taxon]] <- row$qval_individual[[1L]]
         joint_q[[taxon]] <- row$qval_joint[[1L]]
+        returned[[taxon]] <- TRUE
         available[[taxon]] <- is.finite(p_value[[taxon]])
+        usable_in_joint[[taxon]] <- available[[taxon]] && is.na(row_error)
         reason[[taxon]] <- if (available[[taxon]]) {
             "available"
         } else if (!is.na(row_error) && nzchar(row_error)) {
@@ -603,6 +614,8 @@ extract_maaslin_rows <- function(table, taxa, comparison) {
         joint_p = joint_p,
         native_q = native_q,
         joint_q = joint_q,
+        returned = returned,
+        usable_in_joint = usable_in_joint,
         available = available,
         reason = reason
     )
@@ -615,6 +628,7 @@ run_maaslin3 <- function(counts, metadata, configuration, formulas,
     if (dir.exists(output_directory)) unlink(output_directory, recursive = TRUE)
     on.exit(try(maaslin3::maaslin_log_reset(), silent = TRUE), add = TRUE)
 
+    cdi <- configuration$dataset_id == "cdi_schubert"
     fit <- maaslin3::maaslin3(
         input_data = as.data.frame(t(counts), check.names = FALSE),
         input_metadata = metadata,
@@ -634,7 +648,7 @@ run_maaslin3 <- function(counts, metadata, configuration, formulas,
         warn_prevalence = TRUE,
         augment = TRUE,
         cores = 1,
-        max_significance = 1,
+        max_significance = if (cdi) 0.1 else 1,
         plot_summary_plot = FALSE,
         plot_associations = FALSE,
         save_models = FALSE,
@@ -650,16 +664,29 @@ run_maaslin3 <- function(counts, metadata, configuration, formulas,
     abundance <- extract_maaslin_rows(
         fit$fit_data_abundance$results, taxa, configuration$comparison
     )
-    joint_agreement <- is.finite(prevalence$joint_p) &
-        is.finite(abundance$joint_p) &
-        abs(prevalence$joint_p - abundance$joint_p) <= 1e-12
-    combined_available <- prevalence$available & abundance$available &
-        joint_agreement
-    combined_reason <- stats::setNames(ifelse(
-        combined_available,
-        "available",
-        "both component models and a consistent joint p-value were required"
-    ), taxa)
+    joint_p <- prevalence$joint_p
+    joint_q <- prevalence$joint_q
+    both_rows <- prevalence$returned & abundance$returned
+    tolerance <- if (cdi) 0 else 1e-12
+    joint_agreement <- is.finite(prevalence$joint_p) & is.finite(abundance$joint_p) &
+        abs(prevalence$joint_p - abundance$joint_p) <= tolerance
+    if (cdi) {
+        abundance_row_only <- abundance$returned & !prevalence$returned
+        joint_p[abundance_row_only] <- abundance$joint_p[abundance_row_only]
+        joint_q[abundance_row_only] <- abundance$joint_q[abundance_row_only]
+        combined_available <- is.finite(joint_p) & (!both_rows | joint_agreement)
+        components <- ifelse(
+            prevalence$usable_in_joint & abundance$usable_in_joint, "both",
+            ifelse(prevalence$usable_in_joint, "prevalence", "abundance")
+        )
+        components[!combined_available] <- "none"
+        unavailable_reason <- "Package joint test unavailable"
+    } else {
+        combined_available <- prevalence$available & abundance$available & joint_agreement
+        components <- ifelse(combined_available, "both", "not both")
+        unavailable_reason <- "both component models and a consistent joint p-value were required"
+    }
+    combined_reason <- ifelse(combined_available, "available", unavailable_reason)
 
     rows <- rbind(
         make_result(
@@ -684,17 +711,18 @@ run_maaslin3 <- function(counts, metadata, configuration, formulas,
         ),
         make_result(
             taxa, "MaAsLin3 combined", "MaAsLin3", "combined",
-            prevalence$joint_p, combined_available, combined_reason,
-            native_q_value = prevalence$joint_q,
-            effect_definition = "MaAsLin3 Beta(1,2) calibrated joint test",
-            components_used = stats::setNames(
-                ifelse(combined_available, "both", "not both"), taxa
-            )
+            joint_p, combined_available, combined_reason,
+            native_q_value = joint_q,
+            effect_definition = if (cdi) "MaAsLin3 native joint test" else
+                "MaAsLin3 Beta(1,2) calibrated joint test",
+            components_used = stats::setNames(components, taxa)
         )
     )
     list(
         rows = rows,
-        note = paste(
+        note = if (cdi) {
+            "TSS normalization, log2 abundance and standardized library size. Joint p-values come from MaAsLin 3."
+        } else paste(
             "TSS normalization and log2 transformation; abundance uses the",
             "default median comparison; both arms are required for the joint set."
         )
@@ -915,17 +943,30 @@ run_ancombc2 <- function(counts, metadata, configuration, formulas,
     p_value <- raw_p_value
     sensitivity_failed <- available & !is.na(sensitivity_passed) &
         !sensitivity_passed
-    p_value[sensitivity_failed] <- 1
+    cdi <- configuration$dataset_id == "cdi_schubert"
+    if (!cdi) p_value[sensitivity_failed] <- 1
     reason <- stats::setNames(ifelse(
         is.na(row_index),
         "taxon not returned",
         ifelse(
             sensitivity_failed,
-            "pseudocount sensitivity failed; p-value set to one",
+            if (cdi) "Pseudocount sensitivity failed" else
+                "pseudocount sensitivity failed; p-value set to one",
             ifelse(is.finite(raw_p_value), "available", "invalid p-value")
         )
     ), taxa)
 
+    if (cdi) {
+        groups <- levels(metadata$group)
+        zero_table <- fit$zero_ind
+        zero_columns <- paste0("structural_zero (group = ", groups, ")")
+        zero_flags <- as.matrix(zero_table[match(taxa, zero_table$taxon), zero_columns])
+        flagged <- !available & rowSums(zero_flags, na.rm = TRUE) > 0
+        for (j in which(flagged)) {
+            reason[j] <- paste("Structural zero in", paste(groups[which(zero_flags[j, ])],
+                                                           collapse = " and "))
+        }
+    }
     rows <- make_result(
         taxa, "ANCOM-BC2", "ANCOM-BC2", "differential abundance",
         p_value, available, reason,
@@ -938,7 +979,9 @@ run_ancombc2 <- function(counts, metadata, configuration, formulas,
     )
     list(
         rows = rows,
-        note = paste(
+        note = if (cdi) {
+            "Discoveries require BH-adjusted p < 0.05 and a passed pseudocount sensitivity check."
+        } else paste(
             "Structural-zero detection and negative lower-bound correction;",
             paste(
                 "the p-value used for harmonized BH adjustment is set to one",
@@ -2004,7 +2047,11 @@ run_dataset <- function(configuration, plot_only = FALSE) {
         )
     )
     results <- do.call(rbind, lapply(families, `[[`, "rows"))
+    results$significant <- discovery_calls(results, configuration)
     status <- do.call(rbind, lapply(families, `[[`, "status"))
+    status$discoveries <- vapply(status$family, function(family) {
+        sum(results$significant[results$family == family])
+    }, integer(1))
     results$method <- factor(results$method, levels = method_order)
     results <- results[order(results$method, results$taxon), , drop = FALSE]
     results$method <- as.character(results$method)
@@ -2012,9 +2059,8 @@ run_dataset <- function(configuration, plot_only = FALSE) {
     results$reference_group <- configuration$reference
     results$comparison_group <- configuration$comparison
     results$model_formula <- ifelse(
-        results$family %in% c("MaAsLin3", "ZINQ"),
-        formulas$maaslin_text,
-        formulas$full_text
+        results$family == "MaAsLin3", formulas$maaslin_text,
+        ifelse(results$family == "ZINQ", formulas$zinq_text, formulas$full_text)
     )
     results <- results[, c(
         "dataset", "taxon", "method", "family", "component",
@@ -2062,7 +2108,8 @@ run_dataset <- function(configuration, plot_only = FALSE) {
             format(min(validated$retained_fraction), digits = 5),
             paste0(nrow(validated$counts),
                    " prespecified taxa per result set"),
-            "BH-adjusted p <= 0.05"
+            if (configuration$dataset_id == "cdi_schubert")
+                "BH-adjusted p < 0.05" else "BH-adjusted p <= 0.05"
         ),
         stringsAsFactors = FALSE
     )

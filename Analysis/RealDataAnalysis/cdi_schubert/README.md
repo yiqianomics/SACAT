@@ -11,7 +11,8 @@ and metadata are available in MicrobiomeHD version 3,
   participants with *C. difficile* infection; 243 participants in total.
 - Tested taxa: 88 genus or deepest-resolved higher-rank bins.
 - Adjustment: `~ age_z + sex + antibiotics_3mo + group`, with age
-  standardized within the final cohort.
+  standardized within the final cohort. MaAsLin 3 also adjusts for standardized
+  library size, and ZINQ for standardized log library size.
 - Selection: one stool profile per participant, at least 1,450 reads, and
   complete adjustment variables. One healthy sample with missing sex is excluded.
 
@@ -40,5 +41,5 @@ intersection membership in `table/`.
 The script reuses the completed analysis's `work/sacat_fit.rds` and saves the
 three-taxon package example as `figs/schubert_cdi_sacat_example.pdf` and `.svg`.
 
-The combined CDI and spike-in figure is documented in
-[MainFigures](../../MainFigures/README.md).
+The [manuscript figure](../../MainFigures/figures/main_cdi.pdf) shows all nine
+methods for the three selected genera alongside their SACAT component profiles.

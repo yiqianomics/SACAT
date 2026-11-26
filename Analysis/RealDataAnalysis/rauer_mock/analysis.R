@@ -262,7 +262,7 @@ run_maaslin <- function(counts, model_metadata, output_directory) {
     use_depth <- stats::sd(model_metadata$library_size) > 0
     model_formula <- if (use_depth) {
         ~ extraction_kit + lysis + extraction_buffer + input_stratum +
-            log_library_size_z + group
+            library_size + group
     } else {
         ~ extraction_kit + lysis + extraction_buffer + input_stratum + group
     }
@@ -285,7 +285,6 @@ run_maaslin <- function(counts, model_metadata, output_directory) {
         warn_prevalence = TRUE,
         augment = TRUE,
         cores = 1,
-        max_significance = 1,
         plot_summary_plot = FALSE,
         plot_associations = FALSE,
         save_models = FALSE,
@@ -593,7 +592,7 @@ run_allocation <- function(design, allocation_id, allocations) {
         design_directory, sprintf("allocation_%03d.rds", allocation_id)
     )
     allocation <- allocations[, allocation_id]
-    analysis_id <- paste0("rauer_mock_component_diagnostics_", design)
+    analysis_id <- c(design = design, maaslin_depth = "library_size")
     if (file.exists(output_file)) {
         existing <- readRDS(output_file)
         expected_rows <- length(depths) * length(method_order) * length(taxa)

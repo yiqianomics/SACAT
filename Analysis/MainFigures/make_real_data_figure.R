@@ -33,9 +33,11 @@ method_shapes <- c("SACAT" = 16, "MaAsLin 3" = 17, "ZINQ" = 15)
 # Discoveries retain the original 88-taxon BH families.
 for (method in unique(results$method)) {
     family <- results[results$method == method, ]
+    discovery <- family$available & family$q_value < .05
+    if (method == "ANCOM-BC2") discovery <- discovery & family$sensitivity_passed %in% TRUE
     stopifnot(nrow(family) == 88L, !anyDuplicated(family$taxon),
               max(abs(p.adjust(family$p_for_bh, "BH") - family$q_value)) < 1e-12,
-              all(family$significant == (family$available & family$q_value <= .05)))
+              all(family$significant == discovery))
 }
 stopifnot(nrow(recovery) == 42L,
           max(abs(recovery$recovery_percent - 100 * recovery$n_discoveries /
@@ -324,7 +326,7 @@ make_component_panel <- function(components, scale = 1) {
     taxa <- c("Coprococcus", "Enterococcus", "Faecalibacterium")
     components$taxon <- factor(components$taxon, levels = rev(taxa))
     components$component <- factor(components$component, levels = c("SA", "RA"))
-    components$selected <- components$adjusted_p <= 0.05
+    components$selected <- components$adjusted_p < 0.05
     gates <- unique(components[, c("component", "gate")])
     gates <- gates[is.finite(gates$gate), , drop = FALSE]
     boundaries <- rbind(
@@ -374,7 +376,7 @@ make_component_panel <- function(components, scale = 1) {
         ggplot2::facet_wrap(ggplot2::vars(component), nrow = 1) +
         ggplot2::scale_fill_manual(
             values = c("FALSE" = "white", "TRUE" = "grey15"),
-            labels = c("BH-adjusted p > 0.05", "BH-adjusted p \u2264 0.05")
+            labels = c("BH-adjusted p \u2265 0.05", "BH-adjusted p < 0.05")
         ) +
         ggplot2::scale_y_discrete() +
         ggplot2::scale_x_continuous(
@@ -617,10 +619,10 @@ matrix_grob <- function() {
     add(pointsGrob(x = mm(selected$x), y = mm(selected$y), pch = 21, size = mm(2.7),
                    gp = gpar(fill = ifelse(selected$significant, "#282828", "white"),
                              col = "#282828", lwd = .8 * scale)))
-    add(pointsGrob(x = mm(c(69, 121)), y = mm(c(5.5, 5.5)), pch = 21, size = mm(2.7),
+    add(pointsGrob(x = mm(c(88, 116)), y = mm(c(5.5, 5.5)), pch = 21, size = mm(2.7),
                    gp = gpar(fill = c("#282828", "white"), col = "#282828", lwd = .8 * scale)))
-    add(text("BH-adjusted p \u2264 0.05", 72, 5.5, just = "left"))
-    add(text("BH-adjusted p > 0.05", 124, 5.5, just = "left"))
+    add(text("Discovery", 91, 5.5, just = "left"))
+    add(text("No discovery", 119, 5.5, just = "left"))
     gTree(children = do.call(gList, children))
 }
 

@@ -101,7 +101,7 @@ wilson_interval <- function(successes, total, level = 0.95) {
 
 bh_z_gate <- function(p_value, q_value, alpha = 0.05) {
     tested <- is.finite(p_value)
-    rejected <- tested & is.finite(q_value) & q_value <= alpha
+    rejected <- tested & is.finite(q_value) & q_value < alpha
     m <- sum(tested)
     k <- sum(rejected)
     if (!m || !k) return(NA_real_)
@@ -420,7 +420,7 @@ component_evidence$component <- factor(
     component_evidence$component,
     levels = c("Structural absence", "Present-conditional abundance")
 )
-component_evidence$selected <- component_evidence$adjusted_p <= 0.05
+component_evidence$selected <- component_evidence$adjusted_p < 0.05
 component_gate_data <- unique(
     component_evidence[, c("component", "gate")]
 )
@@ -506,7 +506,7 @@ names(focus_summary) <- c(
     "observed_detection_proportion", "detection_ci_lower",
     "detection_ci_upper", "structural_bh_adjusted_p",
     "abundance_bh_adjusted_p", "combined_bh_adjusted_p",
-    "structural_z_statistic", "abundance_z_statistic",
+    "structural_z_statistic", "abundance_signed_root_lr",
     "present_conditional_abundance_estimate", "primary_result_intersection",
     "primary_results"
 )
@@ -562,8 +562,8 @@ component_plot <- ggplot2::ggplot(
     ggplot2::scale_fill_manual(
         values = c("FALSE" = "white", "TRUE" = "grey15"),
         labels = c(
-            "FALSE" = "BH-adjusted p > 0.05",
-            "TRUE" = "BH-adjusted p <= 0.05"
+            "FALSE" = "BH-adjusted p >= 0.05",
+            "TRUE" = "BH-adjusted p < 0.05"
         )
     ) +
     ggplot2::scale_y_discrete(

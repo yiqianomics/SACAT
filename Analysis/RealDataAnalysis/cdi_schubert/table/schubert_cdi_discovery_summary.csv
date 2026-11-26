@@ -2,13 +2,13 @@
 "SACAT structural absence","SACAT","structural absence",28
 "SACAT present-conditional abundance","SACAT","present-conditional abundance",18
 "SACAT combined","SACAT","combined",40
-"MaAsLin3 prevalence","MaAsLin3","prevalence",48
-"MaAsLin3 abundance","MaAsLin3","abundance",16
-"MaAsLin3 combined","MaAsLin3","combined",47
+"MaAsLin3 prevalence","MaAsLin3","prevalence",52
+"MaAsLin3 abundance","MaAsLin3","abundance",17
+"MaAsLin3 combined","MaAsLin3","combined",51
 "ZINQ prevalence","ZINQ","prevalence",50
 "ZINQ abundance","ZINQ","abundance",18
 "ZINQ combined","ZINQ","combined",52
-"ANCOM-BC2","ANCOM-BC2","differential abundance",33
+"ANCOM-BC2","ANCOM-BC2","differential abundance",34
 "LinDA","LinDA","differential abundance",56
 "corncob","corncob","differential abundance",40
 "edgeR","edgeR","differential abundance",28

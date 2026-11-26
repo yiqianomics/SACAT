@@ -37,9 +37,9 @@ availability as sequencing depth decreases.
 The human-cohort outputs contain 15 result sets: SA, RA, and combined tests from
 SACAT; prevalence, abundance, and combined tests from MaAsLin3 and ZINQ; and
 abundance tests from ANCOM-BC2, LinDA, corncob, edgeR, DESeq2, and metagenomeSeq.
-Benjamini–Hochberg (BH) adjustment is applied separately to each result set over
-all tested taxa. Discoveries use an adjusted p-value at or below 0.05. SACAT's
-combined result uses the Bonferroni minimum-p test.
+Benjamini–Hochberg (BH) adjustment at 0.05 is applied separately to each
+result set over all tested taxa. SACAT's combined result uses the Bonferroni
+minimum-p test.
 
 ## Results
 

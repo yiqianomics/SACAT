@@ -26,7 +26,8 @@ experiment as sequencing depth decreases. Panels C–F examine *Coprococcus*, *E
 and *Faecalibacterium* in the Schubert *Clostridioides difficile* infection
 (CDI) cohort:
 
-- C compares BH-adjusted discoveries across methods.
+- C compares discoveries after BH adjustment. ANCOM-BC2 discoveries also
+  pass its pseudocount sensitivity check.
 - D shows SACAT's signed SA and RA statistics.
 - E places observed detection alongside model-estimated sources of zeros.
 - F shows observed positive abundances and fitted abundance conditional on
@@ -84,11 +85,10 @@ To save the spike-in experiment and CDI cohort as separate PDFs:
 Rscript Analysis/MainFigures/make_real_data_figure.R --split
 ```
 
-`figures/main_spike_in.pdf` shows target recovery in A–B and negative-control
-rejection rates in C–D. Recovery uses BH-adjusted discoveries. Negative-control
-rates use raw p-values at 0.05, averaging the rejection fraction over all 11
-taxa within each of the 111 partitions; unavailable tests count as
-non-rejections. The partitions enumerate balanced splits of the same 32 libraries.
+`figures/main_spike_in.pdf` shows recovery of the eight structural targets and
+three abundance targets after BH adjustment in A–B. Panels C–D show the
+fraction of all 11 taxa with raw p < 0.05, averaged over 111 balanced
+partitions of the same 32 libraries.
 
 `figures/main_cdi.pdf` contains the method comparison and component displays
 for the three CDI taxa, labeled A–D.

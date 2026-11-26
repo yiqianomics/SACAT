@@ -26,13 +26,15 @@ stopifnot(length(unique(results$method)) == 15L,
           !anyDuplicated(results[, c("method", "taxon")]))
 for (method in unique(results$method)) {
     rows <- results[results$method == method, ]
+    discovery <- rows$available & rows$q_value < .05
+    if (method == "ANCOM-BC2") discovery <- discovery & rows$sensitivity_passed %in% TRUE
     stopifnot(nrow(rows) == 88L,
               setequal(rows$taxon, rownames(input$counts)),
               !anyNA(rows$available),
               all(is.finite(rows$p_for_bh)),
               all(rows$p_for_bh >= 0 & rows$p_for_bh <= 1),
               max(abs(p.adjust(rows$p_for_bh, "BH") - rows$q_value)) < 1e-12,
-              all(rows$significant == (rows$available & rows$q_value <= .05)))
+              all(rows$significant == discovery))
 }
 
 zero_sources <- fit$plot_data$zero_sources
@@ -145,7 +147,7 @@ recovery <- do.call(rbind, lapply(seq_len(nrow(definitions)), function(i) {
 outputs <- list(
     schubert_cdi_figure_method_results = results[, c(
         "method", "taxon", "available", "p_value", "p_for_bh", "q_value",
-        "significant", "estimate", "statistic"
+        "significant", "estimate", "statistic", "sensitivity_passed"
     )],
     schubert_cdi_figure_zero_sources = zero_sources,
     schubert_cdi_figure_positive_abundance = positive,

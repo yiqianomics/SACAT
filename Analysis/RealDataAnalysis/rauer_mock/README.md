@@ -22,8 +22,8 @@ sequencing depth decreases. Balanced null partitions assess false positives.
 - **Sequencing depths:** native depth and controlled downsampling to 1,000,
   750, 500, 250, 100, and 50 reads per library.
 - **Adjustment variables:** extraction kit, lysis condition, extraction buffer,
-  and input stratum. MaAsLin3 and ZINQ also include standardized log library
-  size when library sizes vary.
+  and input stratum. At native depth, MaAsLin 3 also adjusts for standardized
+  library size and ZINQ for standardized log library size.
 - **Multiplicity:** Benjamini–Hochberg (BH) adjustment at level 0.05 is applied
   separately within each 11-taxon method-component family for signal recovery
   and mechanism-specific false-discovery rates.
@@ -79,5 +79,5 @@ Prepared inputs and intermediate files are written to `processed/` and `work/`.
   summaries, including raw-p negative-control rejection rates by depth.
 - `figs/rauer_mock_main.pdf` is the benchmark figure.
 
-The combined recovery and CDI figure is in
-[`Analysis/MainFigures`](../../MainFigures/README.md).
+The [manuscript figure](../../MainFigures/figures/main_spike_in.pdf) shows
+target recovery and negative-control rejection rates at each depth.
