@@ -94,12 +94,7 @@ on presence. All tests and BH adjustments use the full 88-taxon analysis.
 
 ## Studies and figures
 
-The repository includes model-based validation, simulations generated with
-metaSPARSim, and applications to public microbiome data and a defined
-spike-in experiment.
-
 - [Internal model validation](Analysis/SimulationInternalValidation/README.md)
-- [metaSPARSim simulations](Analysis/SimulationMetaSPARSim/README.md)
 - [Real-data analyses and spike-in benchmark](Analysis/RealDataAnalysis/README.md)
 - [Native-count negative controls](Analysis/NegativeControlAnalysis/README.md)
 - [Main manuscript figures](Analysis/MainFigures/README.md)

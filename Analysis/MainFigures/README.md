@@ -1,23 +1,6 @@
 # Main manuscript figures
 
-These figures bring together the simulation studies and the real-data
-applications. The scripts create PDFs from the saved numerical results.
-
-## Simulation figures
-
-The figures show internal model validation at 80 samples per group and
-metaSPARSim simulations, available as combined or separate PDFs.
-
-The comparisons cover structural-absence (SA), relative-abundance (RA), and
-joint results. Component panels use the corresponding SACAT, ZINQ, and
-MaAsLin 3 tests; joint panels also include six abundance methods. Rows
-distinguish settings without and with a covariate. Plotted values use
-matched-null p-value calibration followed by Benjamini–Hochberg (BH)
-adjustment at 0.05.
-
-Inputs are the `tables/main_plot_data.csv` files in
-[Internal model validation](../SimulationInternalValidation/README.md) and
-[metaSPARSim simulation](../SimulationMetaSPARSim/README.md).
+[Simulation figures by sample size and sequencing depth](../SimulationInternalValidation/README.md)
 
 ## Real-data figures
 
@@ -28,7 +11,7 @@ and *Faecalibacterium* in the Schubert *Clostridioides difficile* infection
 
 - C compares discoveries after BH adjustment. ANCOM-BC2 discoveries also
   pass its pseudocount sensitivity check.
-- D shows SACAT's signed SA and RA statistics.
+- D shows SACAT's signed structural-absence (SA) and relative-abundance (RA) statistics.
 - E places observed detection alongside model-estimated sources of zeros.
 - F shows observed positive abundances and fitted abundance conditional on
   presence, standardized over the cohort's covariates.
@@ -59,23 +42,10 @@ Use R 4.1 or later, `ggplot2` 3.5 or later, `patchwork` 1.3 or later, and
 `systemfonts`. From the repository root:
 
 ```sh
-Rscript Analysis/MainFigures/make_simulation_figure.R
 Rscript Analysis/MainFigures/make_real_data_figure.R
 ```
 
-| Script | Output in `figures/` |
-| --- | --- |
-| `make_simulation_figure.R` | `main_simulation_calibrated_bh_power_combined.pdf` |
-| `make_real_data_figure.R` | `main_real_data_combined.pdf` |
-
-### Separate simulation figures
-
-```sh
-Rscript Analysis/MainFigures/make_simulation_figure.R --split
-```
-
-The outputs are `figures/main_simulation_internal.pdf` and
-`figures/main_simulation_metasparsim.pdf`.
+The output is [main_real_data_combined.pdf](figures/main_real_data_combined.pdf).
 
 ### Separate application figures
 
