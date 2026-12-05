@@ -1362,16 +1362,17 @@ fit_methods <- function(sim, rep_id, workdir = tempdir()) {
 
 # Per-replication discoveries and operating characteristics
 
-add_decisions <- function(tests, supplied_p = NULL) {
+add_decisions <- function(tests, global_null, supplied_p = NULL) {
     x <- data.table::copy(data.table::as.data.table(tests))
     p <- if (is.null(supplied_p)) x$p_value else supplied_p
     stopifnot(length(p) == nrow(x), all(valid_p(p[x$available])))
+    passes_filter <- x$method != "ANCOM-BC2" | x$passed_sensitivity %in% TRUE
     x[, raw_reject := available & valid_p(p_value) & p_value < 0.05]
+    if (global_null) x[, raw_reject := raw_reject & passes_filter]
     x[, decision_p := ifelse(available, p, 1)]
     x[, bh_p := stats::p.adjust(decision_p, method = "BH"),
       by = .(replication, method, component)]
-    x[, discovered := available & bh_p < 0.05 &
-           (method != "ANCOM-BC2" | passed_sensitivity %in% TRUE)]
+    x[, discovered := available & bh_p < 0.05 & passes_filter]
     x[, decision_p := NULL]
     x
 }
@@ -1421,7 +1422,7 @@ study_replication <- function(setting, rep_id, workdir) {
     counts <- table(factor(sizes$method, levels = names(expected)))
     stopifnot(nrow(sizes) == sum(expected), all(sizes$n_taxa == 50L),
               all(sizes$correct_taxa), identical(as.integer(counts), unname(expected)))
-    tests <- add_decisions(tests)
+    tests <- add_decisions(tests, global_null = setting$scenario == "null")
     truth <- data.table::as.data.table(sim$truth)
     truth[, replication := rep_id]
     depth_summary <- data.table::data.table(group = sim$metadata$group, reads = sim$depth)[,
@@ -1565,9 +1566,13 @@ summarize_study <- function(root, grid, block_size = 10L) {
         for (i in c(null, setdiff(indices, null))) {
             setting <- grid[i, , drop = FALSE]
             x <- read_summary_setting(root, setting, block_size)
-            if (i == null) ref <- null_reference(x$tests)
+            if (i == null) {
+                x$tests <- add_decisions(x$tests, global_null = TRUE)
+                x$metrics <- rep_metrics(x$tests, x$truth, setting)
+                ref <- null_reference(x$tests)
+            }
             calibrated <- calibrate_to_null(x$tests, ref)
-            results <- add_decisions(x$tests, supplied_p = calibrated)
+            results <- add_decisions(x$tests, global_null = i == null, supplied_p = calibrated)
             per_taxon <- data.table::copy(x$tests)
             data.table::setnames(per_taxon, c("bh_p", "discovered"), c("raw_bh_p", "raw_bh_discovered"))
             per_taxon[, `:=`(calibrated_p = calibrated, calibrated_bh_p = results$bh_p,
