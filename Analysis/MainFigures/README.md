@@ -1,6 +1,9 @@
 # Main manuscript figures
 
-[Calibrated power for the CDI design](figures/152_91_cdi_power_calibrated_bh.pdf) · [All simulation figures by sample size and sequencing depth](../SimulationInternalValidation/README.md)
+## Simulation figures
+
+- [Robustness to model misspecification](../SimulationMisspecification/figures/medium_none_power_calibrated_bh.pdf) · [All results](../SimulationMisspecification/README.md)
+- [Internal validation with CDI sample sizes and depths](figures/152_91_cdi_power_calibrated_bh.pdf) · [All results](../SimulationInternalValidation/README.md)
 
 ## Real-data figures
 

@@ -94,6 +94,7 @@ on presence. All tests and BH adjustments use the full 88-taxon analysis.
 
 ## Studies and figures
 
+- [Robustness to model misspecification](Analysis/SimulationMisspecification/README.md)
 - [Internal model validation](Analysis/SimulationInternalValidation/README.md)
 - [Real-data analyses and spike-in benchmark](Analysis/RealDataAnalysis/README.md)
 - [Native-count negative controls](Analysis/NegativeControlAnalysis/README.md)
